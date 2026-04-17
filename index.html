@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VidFlow Pro | Next-Gen Social Video</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --p: #6366f1; --p-focus: #4f46e5; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; transition: background 0.5s ease, color 0.5s ease; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .light .glass { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(0, 0, 0, 0.05); }
+        .dark { background: #020617; color: #f8fafc; }
+        .light { background: #f1f5f9; color: #0f172a; }
+        .view-transition { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- NAVIGATION BAR -->
+    <nav class="sticky top-0 z-50 glass px-4 md:px-8 py-4 flex justify-between items-center transition-all duration-500">
+        <div class="flex items-center gap-2 cursor-pointer group" onclick="showPage('home')">
+            <div class="bg-indigo-600 p-2 rounded-xl group-hover:rotate-12 transition-transform">
+                <i class="fas fa-play text-white text-xs"></i>
+            </div>
+            <span class="text-xl font-extrabold tracking-tighter bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent">VidFlow</span>
+        </div>
+
+        <div id="nav-actions" class="flex items-center gap-4">
+            <button id="theme-toggle" class="p-2 w-10 h-10 rounded-full glass hover:bg-indigo-600/20 transition-all">
+                <i class="fas fa-moon dark:hidden"></i>
+                <i class="fas fa-sun hidden dark:block text-orange-400"></i>
+            </button>
+            <div id="guest-nav" class="flex gap-2">
+                <button onclick="showPage('login')" class="text-sm font-bold px-4">Login</button>
+                <button onclick="showPage('signup')" class="bg-indigo-600 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg shadow-indigo-500/20">Sign Up</button>
+            </div>
+            <div id="user-nav" class="hidden flex items-center gap-4">
+                <button onclick="showPage('upload')" class="hidden md:block bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all">
+                    <i class="fas fa-plus mr-1"></i> Upload
+                </button>
+                <div class="relative group">
+                    <img id="nav-avatar" src="" class="w-10 h-10 rounded-full border-2 border-indigo-500 object-cover cursor-pointer">
+                    <div class="absolute right-0 mt-2 w-48 glass rounded-2xl shadow-2xl p-2 hidden group-hover:block view-transition">
+                        <button onclick="showPage('profile')" class="w-full text-left px-4 py-2 hover:bg-indigo-600/10 rounded-lg text-sm font-bold">My Profile</button>
+                        <button onclick="showPage('dashboard')" class="w-full text-left px-4 py-2 hover:bg-indigo-600/10 rounded-lg text-sm font-bold">Dashboard</button>
+                        <hr class="my-1 border-white/5">
+                        <button onclick="logout()" class="w-full text-left px-4 py-2 text-red-400 hover:bg-red-400/10 rounded-lg text-sm font-bold">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN VIEWS CONTAINER -->
+    <main id="app-content" class="container mx-auto px-4 py-8 max-w-6xl">
+        
+        <!-- LOGIN PAGE -->
+        <section id="page-login" class="page hidden">
+            <div class="max-w-md mx-auto glass p-8 rounded-[2rem] shadow-2xl text-center">
+                <h2 class="text-3xl font-black mb-2">Welcome Back</h2>
+                <p class="opacity-50 text-sm mb-8">Login to your account</p>
+                <form onsubmit="handleAuth(event, 'login')" class="space-y-4 text-left">
+                    <div>
+                        <label class="text-xs font-bold opacity-50 ml-1">Username</label>
+                        <input type="text" id="l-user" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold opacity-50 ml-1">Password</label>
+                        <input type="password" id="l-pass" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 py-4 rounded-xl font-bold mt-4 shadow-xl">Login</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SIGNUP PAGE -->
+        <section id="page-signup" class="page hidden">
+            <div class="max-w-md mx-auto glass p-8 rounded-[2rem] shadow-2xl text-center">
+                <h2 class="text-3xl font-black mb-2">Create Account</h2>
+                <p class="opacity-50 text-sm mb-8">Join the VidFlow community</p>
+                <form onsubmit="handleAuth(event, 'signup')" class="space-y-4 text-left">
+                    <div>
+                        <label class="text-xs font-bold opacity-50 ml-1">Full Name</label>
+                        <input type="text" id="s-name" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold opacity-50 ml-1">Username</label>
+                        <input type="text" id="s-user" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold opacity-50 ml-1">Password</label>
+                        <input type="password" id="s-pass" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 py-4 rounded-xl font-bold mt-4 shadow-xl">Sign Up</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- HOME PAGE -->
+        <section id="page-home" class="page">
+            <div class="flex justify-between items-end mb-8">
+                <div>
+                    <h1 class="text-4xl font-black tracking-tighter">EXPLORE</h1>
+                    <p class="opacity-50">Watch what's happening around you</p>
+                </div>
+            </div>
+            <div id="feed-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Video Cards Injected Here -->
+            </div>
+        </section>
+
+        <!-- DASHBOARD PAGE (Manage Content) -->
+        <section id="page-dashboard" class="page hidden">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-black">Creator Dashboard</h2>
+                <button onclick="showPage('upload')" class="bg-indigo-600 px-6 py-2 rounded-xl font-bold text-sm">Upload New</button>
+            </div>
+            <div class="glass rounded-[2rem] overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-white/5">
+                        <tr>
+                            <th class="px-6 py-4 text-xs font-bold uppercase opacity-50">Video</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase opacity-50">Stats</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase opacity-50 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dashboard-list">
+                        <!-- User's videos with Edit/Delete -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- UPLOAD PAGE -->
+        <section id="page-upload" class="page hidden">
+            <div class="max-w-2xl mx-auto glass p-8 rounded-[2rem]">
+                <h2 class="text-2xl font-black mb-6">Upload Content</h2>
+                <form onsubmit="handleUpload(event)" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-xs font-bold opacity-50 ml-1">Video Title</label>
+                                <input type="text" id="up-title" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold opacity-50 ml-1">Description</label>
+                                <textarea id="up-desc" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 h-32 resize-none"></textarea>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="border-2 border-dashed border-white/10 p-6 rounded-xl text-center">
+                                <i class="fas fa-cloud-upload-alt text-2xl text-indigo-500 mb-2"></i>
+                                <p class="text-[10px] font-bold opacity-50">SELECT VIDEO FILE</p>
+                                <input type="file" id="up-file" accept="video/*" class="mt-2 text-[10px] w-full">
+                            </div>
+                            <div class="text-center opacity-50 font-bold text-xs">— OR —</div>
+                            <div>
+                                <label class="text-xs font-bold opacity-50 ml-1">Paste Video Link</label>
+                                <input type="url" id="up-url" placeholder="https://..." class="w-full bg-white/5 border border-white/10 p-4 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold opacity-50 ml-1">Custom Thumbnail (Image)</label>
+                                <input type="file" id="up-thumb" accept="image/*" class="w-full text-[10px]">
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 py-4 rounded-xl font-bold shadow-xl shadow-indigo-500/20 active:scale-95 transition-all">Publish Video</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- PROFILE PAGE -->
+        <section id="page-profile" class="page hidden">
+            <div id="profile-container" class="space-y-8">
+                <!-- Dynamic Profile Header -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- VIDEO MODAL (Single View, Comments, Like) -->
+    <div id="video-modal" class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-6xl glass rounded-[2.5rem] overflow-hidden flex flex-col md:flex-row h-[90vh] shadow-2xl relative">
+            <button onclick="closeVideo()" class="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-black/20 flex items-center justify-center hover:bg-red-500 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="flex-1 bg-black flex items-center justify-center p-2">
+                <video id="modal-player" controls class="max-w-full max-h-full rounded-lg"></video>
+            </div>
+            <div class="w-full md:w-96 flex flex-col p-6 border-l border-white/5 overflow-y-auto">
+                <div class="flex items-center gap-3 mb-6">
+                    <img id="modal-avatar" src="" class="w-12 h-12 rounded-2xl object-cover">
+                    <div>
+                        <h4 id="modal-title" class="font-bold text-lg leading-tight">Video Title</h4>
+                        <p id="modal-meta" class="text-xs opacity-50">@username • 2 days ago</p>
+                    </div>
+                </div>
+                <p id="modal-desc" class="text-sm opacity-70 mb-6 leading-relaxed">Description goes here...</p>
+                <div class="flex gap-4 mb-8">
+                    <button id="modal-like-btn" class="flex-1 bg-white/5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-pink-500/10 transition-colors">
+                        <i class="fas fa-heart"></i> <span id="modal-likes-count">0</span>
+                    </button>
+                    <button onclick="shareLink()" class="flex-1 bg-white/5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-indigo-600/10">
+                        <i class="fas fa-share"></i> Share
+                    </button>
+                </div>
+                <div class="flex-1">
+                    <h5 class="font-bold text-sm mb-4">Comments</h5>
+                    <div id="modal-comments" class="space-y-4 mb-4">
+                        <!-- Comments -->
+                    </div>
+                </div>
+                <div class="mt-auto pt-4 border-t border-white/5">
+                    <div class="flex gap-2">
+                        <input type="text" id="comment-input" placeholder="Write a comment..." class="flex-1 bg-white/5 p-3 rounded-xl text-sm outline-none">
+                        <button onclick="addComment()" class="bg-indigo-600 px-4 rounded-xl"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT PROFILE MODAL -->
+    <div id="edit-profile-modal" class="fixed inset-0 z-[101] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-md glass p-8 rounded-[2rem] shadow-2xl">
+            <h3 class="text-2xl font-black mb-6">Edit Profile</h3>
+            <form onsubmit="saveProfileEdit(event)" class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold opacity-50 ml-1">Display Name</label>
+                    <input type="text" id="edit-name" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold opacity-50 ml-1">Bio</label>
+                    <textarea id="edit-bio" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl h-24 outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="text-xs font-bold opacity-50 ml-1">Profile Photo (Image File)</label>
+                    <input type="file" id="edit-avatar" accept="image/*" class="w-full text-xs">
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeModals()" class="flex-1 py-3 glass rounded-xl font-bold">Cancel</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 rounded-xl font-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- EDIT VIDEO MODAL -->
+    <div id="edit-video-modal" class="fixed inset-0 z-[102] bg-black/80 hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-md glass p-8 rounded-[2rem] shadow-2xl">
+            <h3 class="text-2xl font-black mb-6">Edit Video Info</h3>
+            <form onsubmit="saveVideoEdit(event)" class="space-y-4">
+                <input type="hidden" id="edit-vid-id">
+                <div>
+                    <label class="text-xs font-bold opacity-50 ml-1">Title</label>
+                    <input type="text" id="edit-vid-title" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold opacity-50 ml-1">Description</label>
+                    <textarea id="edit-vid-desc" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl h-32 outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeModals()" class="flex-1 py-3 glass rounded-xl font-bold">Cancel</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 rounded-xl font-bold">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA STATE ---
+        let users = JSON.parse(localStorage.getItem('vf_users')) || [];
+        let videos = JSON.parse(localStorage.getItem('vf_videos')) || [];
+        let currentUserId = localStorage.getItem('vf_session') || null;
+        let currentModalVideoId = null;
+
+        const defaultAvatar = 'https://ui-avatars.com/api/?background=6366f1&color=fff&name=User';
+
+        // --- CORE FUNCTIONS ---
+        function init() {
+            renderFeed();
+            updateUI();
+            setupTheme();
+        }
+
+        function setupTheme() {
+            const btn = document.getElementById('theme-toggle');
+            const saved = localStorage.getItem('vf_theme') || 'dark';
+            if(saved === 'light') document.documentElement.classList.replace('dark', 'light');
+            
+            btn.onclick = () => {
+                const isDark = document.documentElement.classList.contains('dark');
+                document.documentElement.classList.toggle('dark');
+                document.documentElement.classList.toggle('light');
+                localStorage.setItem('vf_theme', isDark ? 'light' : 'dark');
+            };
+        }
+
+        function showPage(pageId, extra = null) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+            window.scrollTo(0,0);
+
+            if(pageId === 'home') renderFeed();
+            if(pageId === 'dashboard') renderDashboard();
+            if(pageId === 'profile') renderProfile(extra || currentUserId);
+        }
+
+        function updateUI() {
+            const guestNav = document.getElementById('guest-nav');
+            const userNav = document.getElementById('user-nav');
+            const user = users.find(u => u.id === currentUserId);
+
+            if(user) {
+                guestNav.classList.add('hidden');
+                userNav.classList.remove('hidden');
+                document.getElementById('nav-avatar').src = user.avatar || defaultAvatar;
+            } else {
+                guestNav.classList.remove('hidden');
+                userNav.classList.add('hidden');
+            }
+        }
+
+        // --- AUTH ---
+        function handleAuth(e, type) {
+            e.preventDefault();
+            if(type === 'signup') {
+                const fullName = document.getElementById('s-name').value;
+                const username = document.getElementById('s-user').value.toLowerCase().trim();
+                const password = document.getElementById('s-pass').value;
+
+                if(users.some(u => u.username === username)) return alert('Username already exists!');
+
+                const newUser = {
+                    id: 'u_' + Date.now(),
+                    fullName,
+                    username,
+                    password,
+                    bio: 'New VidFlow Explorer 🎬',
+                    avatar: null,
+                    followers: [],
+                    following: []
+                };
+
+                users.push(newUser);
+                localStorage.setItem('vf_users', JSON.stringify(users));
+                alert('Signup Success! Please Login.');
+                showPage('login');
+            } else {
+                const user = document.getElementById('l-user').value.toLowerCase().trim();
+                const pass = document.getElementById('l-pass').value;
+                const match = users.find(u => u.username === user && u.password === pass);
+
+                if(!match) return alert('Invalid Credentials!');
+
+                currentUserId = match.id;
+                localStorage.setItem('vf_session', currentUserId);
+                updateUI();
+                showPage('home');
+            }
+        }
+
+        function logout() {
+            currentUserId = null;
+            localStorage.removeItem('vf_session');
+            updateUI();
+            showPage('home');
+        }
+
+        // --- VIDEO LOGIC ---
+        async function handleUpload(e) {
+            e.preventDefault();
+            if(!currentUserId) return showPage('login');
+
+            const title = document.getElementById('up-title').value;
+            const desc = document.getElementById('up-desc').value;
+            const videoFile = document.getElementById('up-file').files[0];
+            const videoUrl = document.getElementById('up-url').value;
+            const thumbFile = document.getElementById('up-thumb').files[0];
+
+            let finalVideo = videoUrl;
+            let finalThumb = 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80';
+
+            if(videoFile) {
+                if(videoFile.size > 10 * 1024 * 1024) return alert('File too large (Max 10MB for local demo)');
+                finalVideo = await toBase64(videoFile);
+            }
+            if(thumbFile) finalThumb = await toBase64(thumbFile);
+
+            if(!finalVideo) return alert('Provide a video file or link!');
+
+            const newVid = {
+                id: 'v_' + Date.now(),
+                userId: currentUserId,
+                title,
+                desc,
+                src: finalVideo,
+                thumb: finalThumb,
+                views: 0,
+                likes: [],
+                comments: [],
+                date: new Date().toISOString()
+            };
+
+            videos.unshift(newVid);
+            localStorage.setItem('vf_videos', JSON.stringify(videos));
+            alert('Video Published!');
+            showPage('home');
+            e.target.reset();
+        }
+
+        function renderFeed() {
+            const grid = document.getElementById('feed-grid');
+            grid.innerHTML = videos.length ? videos.map(v => createVideoCard(v)).join('') : '<div class="col-span-full py-20 text-center opacity-40 font-bold">No videos yet. Be the first to upload!</div>';
+        }
+
+        function createVideoCard(v) {
+            const uploader = users.find(u => u.id === v.userId) || { fullName: 'Unknown', username: 'deleted' };
+            const timeAgo = getRelativeTime(v.date);
+            return `
+                <div class="glass rounded-[2rem] overflow-hidden group cursor-pointer hover:translate-y-[-5px] transition-all" onclick="openVideo('${v.id}')">
+                    <div class="relative aspect-video bg-black">
+                        <img src="${v.thumb}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity">
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                            <i class="fas fa-play text-4xl text-white drop-shadow-lg"></i>
+                        </div>
+                        <div class="absolute bottom-3 right-3 glass px-2 py-1 rounded-lg text-[10px] font-bold">
+                            <i class="fas fa-eye mr-1"></i> ${v.views}
+                        </div>
+                    </div>
+                    <div class="p-5 flex gap-3">
+                        <img src="${uploader.avatar || defaultAvatar}" class="w-10 h-10 rounded-xl object-cover" onclick="event.stopPropagation(); showPage('profile', '${v.userId}')">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-sm truncate">${v.title}</h3>
+                            <p class="text-xs opacity-50 font-medium truncate">@${uploader.username} • ${timeAgo}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- PROFILE & DASHBOARD ---
+        function renderProfile(uid) {
+            const user = users.find(u => u.id === uid);
+            if(!user) return showPage('home');
+
+            const isMe = currentUserId === uid;
+            const userVideos = videos.filter(v => v.userId === uid);
+            const isFollowing = currentUserId ? user.followers.includes(currentUserId) : false;
+
+            const container = document.getElementById('profile-container');
+            container.innerHTML = `
+                <div class="glass p-8 rounded-[3rem] shadow-xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 rounded-full -mr-32 -mt-32 blur-3xl"></div>
+                    <div class="flex flex-col md:flex-row items-center md:items-end gap-8">
+                        <img src="${user.avatar || defaultAvatar}" class="w-32 h-32 md:w-44 md:h-44 rounded-[2.5rem] border-4 border-indigo-500 shadow-2xl object-cover bg-slate-800">
+                        <div class="flex-1 text-center md:text-left">
+                            <h2 class="text-4xl font-black tracking-tighter">${user.fullName}</h2>
+                            <p class="text-indigo-400 font-bold">@${user.username}</p>
+                            <p class="mt-4 opacity-70 max-w-lg mx-auto md:mx-0">${user.bio}</p>
+                            <div class="flex gap-6 mt-6 justify-center md:justify-start">
+                                <div><span class="block font-black text-xl">${userVideos.length}</span><span class="text-[10px] font-bold uppercase opacity-40">Videos</span></div>
+                                <div><span class="block font-black text-xl">${user.followers.length}</span><span class="text-[10px] font-bold uppercase opacity-40">Followers</span></div>
+                                <div><span class="block font-black text-xl">${user.following.length}</span><span class="text-[10px] font-bold uppercase opacity-40">Following</span></div>
+                            </div>
+                        </div>
+                        <div class="pb-2">
+                            ${isMe ? `
+                                <button onclick="openEditProfile()" class="bg-indigo-600 px-8 py-3 rounded-2xl font-bold shadow-lg shadow-indigo-500/20 active:scale-95 transition-all">Edit Profile</button>
+                            ` : `
+                                <button onclick="toggleFollow('${uid}')" class="${isFollowing ? 'glass' : 'bg-indigo-600'} px-10 py-3 rounded-2xl font-bold transition-all active:scale-95">
+                                    ${isFollowing ? 'Unfollow' : 'Follow'}
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                </div>
+                <h3 class="text-2xl font-black italic border-l-4 border-indigo-600 pl-4">COLLECTION</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${userVideos.map(v => createVideoCard(v)).join('')}
+                </div>
+            `;
+        }
+
+        function renderDashboard() {
+            const userVideos = videos.filter(v => v.userId === currentUserId);
+            const list = document.getElementById('dashboard-list');
+            list.innerHTML = userVideos.length ? userVideos.map(v => `
+                <tr class="border-t border-white/5 hover:bg-white/5 transition-colors">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <img src="${v.thumb}" class="w-16 h-10 rounded-lg object-cover">
+                            <div class="font-bold text-sm max-w-[200px] truncate">${v.title}</div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-xs font-medium opacity-70">
+                        <i class="fas fa-eye mr-1"></i> ${v.views} • <i class="fas fa-heart mr-1"></i> ${v.likes.length}
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex justify-end gap-2">
+                            <button onclick="openEditVideo('${v.id}')" class="p-2 hover:bg-indigo-600 rounded-lg transition-colors"><i class="fas fa-edit"></i></button>
+                            <button onclick="deleteVideo('${v.id}')" class="p-2 hover:bg-red-500 rounded-lg transition-colors"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('') : '<tr><td colspan="3" class="p-10 text-center opacity-30 italic">No videos to manage yet.</td></tr>';
+        }
+
+        // --- INTERACTIONS ---
+        function openVideo(id) {
+            const vid = videos.find(v => v.id === id);
+            const uploader = users.find(u => u.id === vid.userId);
+            currentModalVideoId = id;
+            
+            // Increment views
+            vid.views++;
+            localStorage.setItem('vf_videos', JSON.stringify(videos));
+
+            const modal = document.getElementById('video-modal');
+            const player = document.getElementById('modal-player');
+            
+            player.src = vid.src;
+            document.getElementById('modal-title').innerText = vid.title;
+            document.getElementById('modal-desc').innerText = vid.desc;
+            document.getElementById('modal-avatar').src = uploader.avatar || defaultAvatar;
+            document.getElementById('modal-meta').innerText = `@${uploader.username} • ${getRelativeTime(vid.date)}`;
+            document.getElementById('modal-likes-count').innerText = vid.likes.length;
+
+            const likeBtn = document.getElementById('modal-like-btn');
+            const hasLiked = currentUserId && vid.likes.includes(currentUserId);
+            likeBtn.className = hasLiked ? "flex-1 bg-pink-500/20 text-pink-500 py-3 rounded-xl font-bold flex items-center justify-center gap-2" : "flex-1 bg-white/5 py-3 rounded-xl font-bold flex items-center justify-center gap-2";
+            likeBtn.onclick = () => toggleLike(id);
+
+            renderComments(vid);
+            modal.classList.remove('hidden');
+        }
+
+        function closeVideo() {
+            document.getElementById('video-modal').classList.add('hidden');
+            document.getElementById('modal-player').pause();
+        }
+
+        function toggleLike(id) {
+            if(!currentUserId) return alert('Please login to like!');
+            const vid = videos.find(v => v.id === id);
+            const idx = vid.likes.indexOf(currentUserId);
+            
+            if(idx === -1) vid.likes.push(currentUserId);
+            else vid.likes.splice(idx, 1);
+
+            localStorage.setItem('vf_videos', JSON.stringify(videos));
+            openVideo(id); // Refresh modal content
+        }
+
+        function addComment() {
+            if(!currentUserId) return alert('Please login to comment!');
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const vid = videos.find(v => v.id === currentModalVideoId);
+            const user = users.find(u => u.id === currentUserId);
+
+            vid.comments.push({
+                user: user.username,
+                avatar: user.avatar,
+                text,
+                date: new Date().toISOString()
+            });
+
+            localStorage.setItem('vf_videos', JSON.stringify(videos));
+            input.value = '';
+            renderComments(vid);
+        }
+
+        function renderComments(vid) {
+            const container = document.getElementById('modal-comments');
+            container.innerHTML = vid.comments.map(c => `
+                <div class="flex gap-3">
+                    <img src="${c.avatar || defaultAvatar}" class="w-8 h-8 rounded-lg object-cover">
+                    <div class="bg-white/5 p-3 rounded-2xl flex-1">
+                        <p class="text-[10px] font-black opacity-50 uppercase tracking-tighter">@${c.user}</p>
+                        <p class="text-xs leading-snug mt-0.5">${c.text}</p>
+                    </div>
+                </div>
+            `).join('');
+            if(!vid.comments.length) container.innerHTML = '<p class="text-xs opacity-30 italic">No comments yet. Start the conversation!</p>';
+        }
+
+        function toggleFollow(uid) {
+            if(!currentUserId) return alert('Please login to follow!');
+            const target = users.find(u => u.id === uid);
+            const me = users.find(u => u.id === currentUserId);
+
+            const idx = target.followers.indexOf(currentUserId);
+            if(idx === -1) {
+                target.followers.push(currentUserId);
+                me.following.push(uid);
+            } else {
+                target.followers.splice(idx, 1);
+                me.following.splice(me.following.indexOf(uid), 1);
+            }
+
+            localStorage.setItem('vf_users', JSON.stringify(users));
+            renderProfile(uid);
+        }
+
+        // --- EDITING LOGIC ---
+        function openEditProfile() {
+            const user = users.find(u => u.id === currentUserId);
+            document.getElementById('edit-name').value = user.fullName;
+            document.getElementById('edit-bio').value = user.bio;
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        }
+
+        async function saveProfileEdit(e) {
+            e.preventDefault();
+            const user = users.find(u => u.id === currentUserId);
+            user.fullName = document.getElementById('edit-name').value;
+            user.bio = document.getElementById('edit-bio').value;
+
+            const file = document.getElementById('edit-avatar').files[0];
+            if(file) user.avatar = await toBase64(file);
+
+            localStorage.setItem('vf_users', JSON.stringify(users));
+            alert('Profile Updated!');
+            closeModals();
+            renderProfile(currentUserId);
+            updateUI();
+        }
+
+        function openEditVideo(id) {
+            const vid = videos.find(v => v.id === id);
+            document.getElementById('edit-vid-id').value = id;
+            document.getElementById('edit-vid-title').value = vid.title;
+            document.getElementById('edit-vid-desc').value = vid.desc;
+            document.getElementById('edit-video-modal').classList.remove('hidden');
+        }
+
+        function saveVideoEdit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-vid-id').value;
+            const vid = videos.find(v => v.id === id);
+            vid.title = document.getElementById('edit-vid-title').value;
+            vid.desc = document.getElementById('edit-vid-desc').value;
+
+            localStorage.setItem('vf_videos', JSON.stringify(videos));
+            alert('Video Details Updated!');
+            closeModals();
+            renderDashboard();
+        }
+
+        function deleteVideo(id) {
+            if(confirm('Are you sure you want to delete this video?')) {
+                videos = videos.filter(v => v.id !== id);
+                localStorage.setItem('vf_videos', JSON.stringify(videos));
+                renderDashboard();
+            }
+        }
+
+        function closeModals() {
+            document.querySelectorAll('[id$="-modal"]').forEach(m => m.classList.add('hidden'));
+        }
+
+        // --- UTILS ---
+        function toBase64(file) {
+            return new Promise((res, rej) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => res(reader.result);
+                reader.onerror = e => rej(e);
+            });
+        }
+
+        function getRelativeTime(d) {
+            const now = new Date();
+            const past = new Date(d);
+            const s = Math.floor((now - past) / 1000);
+            if(s < 60) return 'Just now';
+            if(s < 3600) return Math.floor(s/60) + 'm ago';
+            if(s < 86400) return Math.floor(s/3600) + 'h ago';
+            return Math.floor(s/86400) + 'd ago';
+        }
+
+        function shareLink() {
+            const link = window.location.href;
+            navigator.clipboard.writeText(link);
+            alert('App link copied to clipboard!');
+        }
+
+        window.onclick = (e) => {
+            const vModal = document.getElementById('video-modal');
+            if(e.target === vModal) closeVideo();
+        }
+
+        init();
+    </script>
+</body>
+</html>
